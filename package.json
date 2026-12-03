@@ -38,5 +38,8 @@
     "dependencies": {
         "@bric/rex-core": "github:bric-digital/rex-core#v0.1.0",
         "psl": "^1.15.0"
+    },
+    "devDependencies": {
+        "@types/check-types": "^11.2.2"
     }
 }
