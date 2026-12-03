@@ -1,4 +1,4 @@
-import type { REXConfiguration } from '@bric/rex-core/common'
+import type { REXConfiguration } from '@bric/rex-core/types'
 import rexCorePlugin, { REXServiceWorkerModule, registerREXModule } from '@bric/rex-core/service-worker'
 
 import { getAttemptedListsHash, hashListsSection, parseAndSyncLists, recordAttemptedLists } from './loading.mjs'
