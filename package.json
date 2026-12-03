@@ -1,6 +1,6 @@
 {
     "name": "@bric/rex-lists",
-    "version": "0.0.1",
+    "version": "0.1.0",
     "description": "REX module for domain list management (blocking, allowing, categorization) with IndexedDB storage.",
     "keywords": [
         "extension",
@@ -32,10 +32,11 @@
         "test:debug": "playwright test --debug",
         "test:headed": "playwright test --headed",
         "test:ui": "playwright test --ui",
-        "test:unit": "playwright test specs/"
+        "test:unit": "playwright test specs/",
+        "release:tag": "node scripts/tag-release.mjs"
     },
     "dependencies": {
-        "@bric/rex-core": "github:bric-digital/rex-core",
+        "@bric/rex-core": "github:bric-digital/rex-core#v0.1.0",
         "psl": "^1.15.0"
     }
 }
