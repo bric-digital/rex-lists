@@ -144,3 +144,27 @@ test('registeredDomainOf', async ({ serviceWorker }) => {
   ])
   expect(result).toEqual(['example.co.uk', '127.0.0.1', '', '[::1]', 'localhost', ''])
 })
+
+test('the list database and its store exist at startup, before any list is configured or read', async ({ serviceWorker }) => {
+  await expect.poll(() => serviceWorker.evaluate(() => {
+    return new Promise((resolve) => {
+      indexedDB.databases().then((databases) => {
+        if (databases.some((database) => database.name === 'webmunk_lists') === false) {
+          resolve(false)
+          return
+        }
+
+        const request = indexedDB.open('webmunk_lists')
+
+        request.onsuccess = () => {
+          const stores = Array.from(request.result.objectStoreNames)
+
+          request.result.close()
+          resolve(stores.includes('list_entries'))
+        }
+
+        request.onerror = () => resolve(false)
+      })
+    })
+  }), { timeout: 5000 }).toBe(true)
+})
