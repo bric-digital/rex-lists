@@ -152,12 +152,37 @@ export async function initializeListDatabase(): Promise<IDBDatabase> {
   })
 }
 
+let sharedDatabase: Promise<IDBDatabase> | null = null
+
+function forgetSharedDatabase(): void {
+  sharedDatabase = null
+}
+
+function shareConnection(db: IDBDatabase): IDBDatabase {
+  db.onversionchange = () => {
+    db.close()
+    forgetSharedDatabase()
+  }
+  db.onclose = forgetSharedDatabase
+
+  return db
+}
+
 /**
- * Get a database connection
- * Helper function to ensure database is initialized before operations
+ * The one connection every list operation uses. It is opened on first use and opened again
+ * only after it closes, so a long-lived service worker does not build up open connections.
  */
-async function getDatabase(): Promise<IDBDatabase> {
-  return initializeListDatabase()
+export function getDatabase(): Promise<IDBDatabase> {
+  if (sharedDatabase === null) {
+    sharedDatabase = initializeListDatabase()
+      .then(shareConnection)
+      .catch((error: unknown) => {
+        forgetSharedDatabase()
+        throw error
+      })
+  }
+
+  return sharedDatabase
 }
 
 // ============================================================================

@@ -168,3 +168,49 @@ test('the list database and its store exist at startup, before any list is confi
     })
   }), { timeout: 5000 }).toBe(true)
 })
+
+// Redaction looks up lists for every address in every record. A connection opened per lookup and never
+// closed builds up over a long session; on Windows that matched minutes-long gaps in recording.
+test('list lookups share one database connection instead of opening one each', async ({ serviceWorker }) => {
+  const opensDuringLookups = await serviceWorker.evaluate(async () => {
+    await self.hasListEntries('news')
+
+    const realOpen = indexedDB.open.bind(indexedDB)
+    let opens = 0
+
+    indexedDB.open = (...args) => {
+      opens += 1
+      return realOpen(...args)
+    }
+
+    try {
+      for (let lookup = 0; lookup < 50; lookup += 1) {
+        await self.hasListEntries('news')
+      }
+    } finally {
+      indexedDB.open = realOpen
+    }
+
+    return opens
+  })
+
+  expect(opensDuringLookups).toBe(0)
+})
+
+test('a lookup after the list database is deleted opens it again', async ({ serviceWorker }) => {
+  const afterDelete = await serviceWorker.evaluate(async () => {
+    await self.hasListEntries('news')
+
+    await new Promise((resolve, reject) => {
+      const request = indexedDB.deleteDatabase('webmunk_lists')
+
+      request.onsuccess = resolve
+      request.onerror = () => reject(new Error('could not delete the list database'))
+      request.onblocked = () => reject(new Error('deleting the list database was blocked by a connection left open'))
+    })
+
+    return self.hasListEntries('news')
+  })
+
+  expect(afterDelete).toBe(false)
+})
