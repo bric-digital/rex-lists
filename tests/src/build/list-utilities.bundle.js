@@ -10397,8 +10397,26 @@ async function initializeListDatabase() {
     };
   });
 }
-async function getDatabase() {
-  return initializeListDatabase();
+var sharedDatabase = null;
+function forgetSharedDatabase() {
+  sharedDatabase = null;
+}
+function shareConnection(db) {
+  db.onversionchange = () => {
+    db.close();
+    forgetSharedDatabase();
+  };
+  db.onclose = forgetSharedDatabase;
+  return db;
+}
+function getDatabase() {
+  if (sharedDatabase === null) {
+    sharedDatabase = initializeListDatabase().then(shareConnection).catch((error) => {
+      forgetSharedDatabase();
+      throw error;
+    });
+  }
+  return sharedDatabase;
 }
 async function createListEntry(entry) {
   if (entry.pattern_type === "domain" && !isStrictRegisteredDomain(entry.pattern)) {
@@ -10838,6 +10856,7 @@ export {
   findListEntry,
   findListEntryByPattern,
   getAllLists,
+  getDatabase,
   getListEntries,
   getListEntriesBySource,
   hasListEntries,
