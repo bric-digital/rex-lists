@@ -170,7 +170,7 @@ test('the list database and its store exist at startup, before any list is confi
 })
 
 // Redaction looks up lists for every address in every record. A connection opened per lookup and never
-// closed builds up over a long session; on Windows that matched minutes-long gaps in recording.
+// closed builds up over a long session.
 test('list lookups share one database connection instead of opening one each', async ({ serviceWorker }) => {
   const opensDuringLookups = await serviceWorker.evaluate(async () => {
     await self.hasListEntries('news')
