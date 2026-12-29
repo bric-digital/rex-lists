@@ -144,3 +144,73 @@ test('registeredDomainOf', async ({ serviceWorker }) => {
   ])
   expect(result).toEqual(['example.co.uk', '127.0.0.1', '', '[::1]', 'localhost', ''])
 })
+
+test('the list database and its store exist at startup, before any list is configured or read', async ({ serviceWorker }) => {
+  await expect.poll(() => serviceWorker.evaluate(() => {
+    return new Promise((resolve) => {
+      indexedDB.databases().then((databases) => {
+        if (databases.some((database) => database.name === 'webmunk_lists') === false) {
+          resolve(false)
+          return
+        }
+
+        const request = indexedDB.open('webmunk_lists')
+
+        request.onsuccess = () => {
+          const stores = Array.from(request.result.objectStoreNames)
+
+          request.result.close()
+          resolve(stores.includes('list_entries'))
+        }
+
+        request.onerror = () => resolve(false)
+      })
+    })
+  }), { timeout: 5000 }).toBe(true)
+})
+
+// Redaction looks up lists for every address in every record. A connection opened per lookup and never
+// closed builds up over a long session.
+test('list lookups share one database connection instead of opening one each', async ({ serviceWorker }) => {
+  const opensDuringLookups = await serviceWorker.evaluate(async () => {
+    await self.hasListEntries('news')
+
+    const realOpen = indexedDB.open.bind(indexedDB)
+    let opens = 0
+
+    indexedDB.open = (...args) => {
+      opens += 1
+      return realOpen(...args)
+    }
+
+    try {
+      for (let lookup = 0; lookup < 50; lookup += 1) {
+        await self.hasListEntries('news')
+      }
+    } finally {
+      indexedDB.open = realOpen
+    }
+
+    return opens
+  })
+
+  expect(opensDuringLookups).toBe(0)
+})
+
+test('a lookup after the list database is deleted opens it again', async ({ serviceWorker }) => {
+  const afterDelete = await serviceWorker.evaluate(async () => {
+    await self.hasListEntries('news')
+
+    await new Promise((resolve, reject) => {
+      const request = indexedDB.deleteDatabase('webmunk_lists')
+
+      request.onsuccess = resolve
+      request.onerror = () => reject(new Error('could not delete the list database'))
+      request.onblocked = () => reject(new Error('deleting the list database was blocked by a connection left open'))
+    })
+
+    return self.hasListEntries('news')
+  })
+
+  expect(afterDelete).toBe(false)
+})

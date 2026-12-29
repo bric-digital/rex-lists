@@ -1,8 +1,9 @@
-import type { REXConfiguration } from '@bric/rex-core/common'
+import type { REXConfiguration } from '@bric/rex-core/types'
 import rexCorePlugin, { REXServiceWorkerModule, registerREXModule } from '@bric/rex-core/service-worker'
 
 import { getAttemptedListsHash, hashListsSection, parseAndSyncLists, recordAttemptedLists } from './loading.mjs'
 import { setDebug } from './matching.mjs'
+import { getDatabase } from './storage.mjs'
 
 function listsSectionOf(configuration: REXConfiguration): Record<string, unknown> {
   const lists = configuration['lists']
@@ -37,6 +38,11 @@ class REXListsModule extends REXServiceWorkerModule {
   }
 
   setup() {
+    getDatabase()
+      .catch((error) => {
+        console.error('[rex-lists] Unable to open the list database:', error)
+      })
+
     return this.refreshConfiguration()
   }
 
