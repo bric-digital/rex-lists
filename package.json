@@ -36,7 +36,7 @@
         "release:tag": "node scripts/tag-release.mjs"
     },
     "dependencies": {
-        "@bric/rex-core": "github:bric-digital/rex-core#messaging-refactor",
+        "@bric/rex-core": "github:bric-digital/rex-core#v1.0.0",
         "psl": "^1.15.0"
     },
     "devDependencies": {
